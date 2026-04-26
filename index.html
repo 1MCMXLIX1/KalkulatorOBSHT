@@ -245,7 +245,7 @@
 
     <div class="card">
       <h1>Общ Калкулатор</h1>
-      <p class="subtitle">Въведи данните на автомобила и виж отделни резултати за каско, регистрация и годишен данък.</p>
+      <p class="subtitle">Въведи данните на автомобила и виж отделни резултати за каско, регистрация, еко такса и годишен данък.</p>
 
       <div class="grid">
         <div class="field">
@@ -348,7 +348,7 @@
       <div class="section-title">Регистрация</div>
       <div class="hero-results">
         <div class="hero-card">
-          <div class="hero-label">Резултат</div>
+          <div class="hero-label">Регистрация</div>
           <div class="hero-value" id="heroRegistrationTotal">-</div>
         </div>
         <div class="hero-card">
@@ -388,7 +388,14 @@
       <div class="section-title" style="margin-top:14px;font-size:16px;">Регистрация</div>
       <div class="results">
         <div class="row"><div class="k">Такса регистрация</div><div class="v" id="outRegistrationFee">-</div></div>
+      </div>
+
+      <div class="section-title" style="margin-top:14px;font-size:16px;">Еко такса</div>
+      <div class="results">
+        <div class="row"><div class="k">Еко такса</div><div class="v" id="outEcoTaxAmount">-</div></div>
         <div class="row"><div class="k">Еко такса група</div><div class="v" id="outEcoAgeGroup">-</div></div>
+        <div class="row"><div class="k">Вид задвижване</div><div class="v" id="outEcoEngine">-</div></div>
+        <div class="row"><div class="k">Прилага се при</div><div class="v" id="outEcoApplied">-</div></div>
       </div>
 
       <div class="section-title" style="margin-top:14px;font-size:16px;">Данък МПС</div>
@@ -396,6 +403,7 @@
         <div class="row"><div class="k">Използвани kW</div><div class="v" id="outUsedKw">-</div></div>
         <div class="row"><div class="k">Възрастова група за данък</div><div class="v" id="outTaxAgeGroup">-</div></div>
         <div class="row"><div class="k">Евро стандарт</div><div class="v" id="outEuro">-</div></div>
+        <div class="row"><div class="k">Калояново</div><div class="v" id="outKaloyanovoTax">-</div></div>
       </div>
 
       <p class="note">Забележка: за Лев Инс в подадения от теб код няма тарифни числа, затова при избор на Лев Инс каското няма да се изчисли.</p>
@@ -585,11 +593,11 @@
       return { amount, ageGroup };
     }
 
-    function calculateRegistration(registrationType, ecoTax) {
+    function calculateRegistration(registrationType) {
       if (registrationType === 'import') {
-        return { registrationFee: 150, total: ecoTax + 150 };
+        return { registrationFee: 148.21 };
       }
-      return { registrationFee: 125, total: 125 };
+      return { registrationFee: 125 };
     }
 
     function getAssetTariff(age) {
@@ -757,26 +765,34 @@
         return;
       }
 
-      const registration = calculateRegistration(registrationType, ecoTaxResult.amount);
+      const registration = calculateRegistration(registrationType);
       const insurance = calculateInsurance(company, sumInsured, age, discountPercent, roadAssistanceType);
 
       const sofiaTaxBgn = calculateMunicipalityTax(municipalities[0], usedKw, taxAgeGroup, euro);
       const plovdivTaxBgn = calculateMunicipalityTax(municipalities[1], usedKw, taxAgeGroup, euro);
+      const kaloyanovoTaxBgn = calculateMunicipalityTax(municipalities[2], usedKw, taxAgeGroup, euro);
       const sofiaTaxEur = sofiaTaxBgn / EUR_RATE;
       const plovdivTaxEur = plovdivTaxBgn / EUR_RATE;
+      const kaloyanovoTaxEur = kaloyanovoTaxBgn / EUR_RATE;
+
+      const displayedEcoTax = registrationType === 'import' ? ecoTaxResult.amount : 0;
 
       setOutput('heroInsuranceTotal', insurance.available ? formatCurrency(insurance.premiumWithTax) : 'Няма тарифа');
       setOutput('heroAge', age + ' г.');
-      setOutput('heroRegistrationTotal', formatCurrency(registration.total));
-      setOutput('heroEcoTax', registrationType === 'import' ? formatCurrency(ecoTaxResult.amount) : '0.00 €');
+      setOutput('heroRegistrationTotal', formatCurrency(registration.registrationFee));
+      setOutput('heroEcoTax', formatCurrency(displayedEcoTax));
       setOutput('heroSofiaTax', formatCurrency(sofiaTaxEur));
       setOutput('heroPlovdivTax', formatCurrency(plovdivTaxEur));
 
       setOutput('outRegistrationFee', formatCurrency(registration.registrationFee));
-      setOutput('outUsedKw', usedKw + ' kW');
+      setOutput('outEcoTaxAmount', formatCurrency(displayedEcoTax));
       setOutput('outEcoAgeGroup', ecoTaxResult.ageGroup);
+      setOutput('outEcoEngine', engine);
+      setOutput('outEcoApplied', registrationType === 'import' ? 'Нов внос' : 'Не се начислява при регистриран автомобил');
+      setOutput('outUsedKw', usedKw + ' kW');
       setOutput('outTaxAgeGroup', taxAgeGroupLabel);
       setOutput('outEuro', getEuroLabel());
+      setOutput('outKaloyanovoTax', formatCurrency(kaloyanovoTaxEur));
 
       if (insurance.available) {
         setOutput('outBand', insurance.tariff.label);
